@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050912" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>P.A.R.I. — Personal AI App</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      height: 100%;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #050912;
+      color: #e2f1ff;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .no-select {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .hidden {
+      display: none;
+    }
+    @keyframes pulseRing {
+      0%, 100% {
+        box-shadow: 0 0 12px rgba(34, 211, 238, 0.35), inset 0 0 10px rgba(34, 211, 238, 0.25);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 22px rgba(34, 211, 238, 0.65), inset 0 0 16px rgba(34, 211, 238, 0.45);
+        transform: scale(1.04);
+      }
+    }
+    @keyframes speakingGlow {
+      0%, 100% {
+        box-shadow: 0 0 18px rgba(56, 189, 248, 0.8), inset 0 0 14px rgba(103, 232, 249, 0.7);
+        transform: scale(1.06);
+      }
+      50% {
+        box-shadow: 0 0 34px rgba(34, 211, 238, 1), inset 0 0 22px rgba(165, 243, 252, 0.95);
+        transform: scale(1.14);
+      }
+    }
+    .arc-reactor {
+      animation: pulseRing 3s ease-in-out infinite;
+    }
+    .arc-reactor.speaking {
+      animation: speakingGlow 0.55s ease-in-out infinite;
+      border-color: #a5f3fc;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center p-0 sm:p-5 bg-[#050912]">
+  <main class="w-full max-w-2xl bg-gradient-to-b from-[#0b1628] via-[#070d19] to-[#050912] sm:border sm:border-cyan-500/25 sm:rounded-3xl shadow-2xl shadow-cyan-950/50 overflow-hidden flex flex-col h-[100dvh] sm:h-[92vh] sm:max-h-[840px]">
+
+    <!-- Clean Native App Top Bar -->
+    <header class="no-select px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5 border-b border-white/10 bg-[#081120]/90 backdrop-blur-md flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div id="arcReactor" class="arc-reactor w-9 h-9 rounded-full border-2 border-cyan-400 flex items-center justify-center bg-cyan-950/70 shrink-0">
+          <div class="w-3.5 h-3.5 rounded-full bg-cyan-300 shadow-[0_0_12px_#67e8f9]"></div>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 id="assistantTitle" class="text-base font-bold tracking-wider text-white whitespace-nowrap">P.A.R.I.</h1>
+            <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+          </div>
+          <p id="aiModeSubtitle" class="text-[10px] text-cyan-300/80 mono whitespace-nowrap">v8.0 • PERSONAL APP</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="timerBadge" class="hidden px-2 py-1 rounded-full text-[11px] mono font-medium bg-amber-500/20 border border-amber-400/40 text-amber-300">
+          00:00
+        </span>
+        <button id="langToggle" type="button" class="px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-white/5 border border-white/10 text-cyan-200 active:scale-95 transition cursor-pointer">
+          Lang: EN
+        </button>
+        <button id="sfxToggle" type="button" class="px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-white/5 border border-white/10 text-cyan-200 active:scale-95 transition cursor-pointer">
+          SFX: ON
+        </button>
+        <button id="voiceToggle" type="button" class="px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 active:scale-95 transition cursor-pointer">
+          Voice: ON
+        </button>
+      </div>
+    </header>
+
+    <!-- Compact Status Strip -->
+    <div class="no-select px-4 py-1.5 border-b border-white/5 bg-[#060c17] flex items-center justify-between gap-2 text-[11px] mono shrink-0">
+      <div class="flex items-center gap-2 min-w-0 overflow-hidden">
+        <span id="liveClock" class="text-cyan-300 shrink-0">--:--:--</span>
+        <span class="text-slate-600">•</span>
+        <span id="weatherBadge" class="text-slate-300 truncate">Weather: Loading...</span>
+      </div>
+      <div class="flex items-center gap-3 shrink-0">
+        <button id="exportBtn" type="button" class="text-cyan-300 hover:text-cyan-200 cursor-pointer">Export</button>
+        <button id="clearChatBtn" type="button" class="text-slate-400 hover:text-rose-300 cursor-pointer">Clear</button>
+      </div>
+    </div>
+
+    <!-- MAIN APP VIEWS (Switch like real mobile screens) -->
+    <div class="flex-1 min-h-0 flex flex-col overflow-hidden relative">
+
+      <!-- VIEW 1: CHAT SCREEN -->
+      <div id="chatView" class="flex-1 min-h-0 flex flex-col">
+        <section id="chatLog" class="flex-1 overflow-y-auto px-3.5 sm:px-5 py-4 space-y-3 text-sm overscroll-contain"></section>
+
+        <!-- Swipeable Quick Actions -->
+        <div class="no-select px-3.5 sm:px-5 py-2 border-t border-white/5 bg-[#070f1d]/80 flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap shrink-0">
+          <button type="button" data-cmd="briefing" class="quick-btn shrink-0 px-3 py-1.5 rounded-full text-xs mono bg-white/5 hover:bg-cyan-500/20 active:scale-95 text-cyan-200 border border-white/10 transition cursor-pointer">briefing</button>
+          <button type="button" data-cmd="weather" class="quick-btn shrink-0 px-3 py-1.5 rounded-full text-xs mono bg-white/5 hover:bg-cyan-500/20 active:scale-95 text-cyan-200 border border-white/10 transition cursor-pointer">weather</button>
+          <button type="button" data-cmd="joke" class="quick-btn shrink-0 px-3 py-1.5 rounded-full text-xs mono bg-white/5 hover:bg-cyan-500/20 active:scale-95 text-cyan-200 border border-white/10 transition cursor-pointer">joke</button>
+          <button type="button" data-cmd="fact" class="quick-btn shrink-0 px-3 py-1.5 rounded-full text-xs mono bg-white/5 hover:bg-cyan-500/20 active:scale-95 text-cyan-200 border border-white/10 transition cursor-pointer">fact</button>
+          <button type="button" data-cmd="timer 5" class="quick-btn shrink-0 px-3 py-1.5 rounded-full text-xs mono bg-white/5 hover:bg-cyan-500/20 active:scale-95 text-cyan-200 border border-white/10 transition cursor-pointer">timer 5</button>
+          <button type="button" data-cmd="todo Test P.A.R.I. checklist" class="quick-btn shrink-0 px-3 py-1.5 rounded-full text-xs mono bg-white/5 hover:bg-cyan-500/20 active:scale-95 text-cyan-200 border border-white/10 transition cursor-pointer">todo ...</button>
+          <button type="button" data-cmd="note Upgrade arc reactor" class="quick-btn shrink-0 px-3 py-1.5 rounded-full text-xs mono bg-white/5 hover:bg-cyan-500/20 active:scale-95 text-cyan-200 border border-white/10 transition cursor-pointer">note ...</button>
+          <button type="button" data-cmd="teach suit up => All systems armed and ready." class="quick-btn shrink-0 px-3 py-1.5 rounded-full text-xs mono bg-white/5 hover:bg-cyan-500/20 active:scale-95 text-cyan-200 border border-white/10 transition cursor-pointer">teach ...</button>
+          <button type="button" data-cmd="search Iron Man armor" class="quick-btn shrink-0 px-3 py-1.5 rounded-full text-xs mono bg-white/5 hover:bg-cyan-500/20 active:scale-95 text-cyan-200 border border-white/10 transition cursor-pointer">search ...</button>
+          <button type="button" data-cmd="open youtube" class="quick-btn shrink-0 px-3 py-1.5 rounded-full text-xs mono bg-white/5 hover:bg-cyan-500/20 active:scale-95 text-cyan-200 border border-white/10 transition cursor-pointer">open youtube</button>
+          <button type="button" data-cmd="calc 24 * 7" class="quick-btn shrink-0 px-3 py-1.5 rounded-full text-xs mono bg-white/5 hover:bg-cyan-500/20 active:scale-95 text-cyan-200 border border-white/10 transition cursor-pointer">calc 24 * 7</button>
+          <button type="button" data-cmd="hello" class="quick-btn shrink-0 px-3 py-1.5 rounded-full text-xs mono bg-white/5 hover:bg-cyan-500/20 active:scale-95 text-cyan-200 border border-white/10 transition cursor-pointer">hello</button>
+          <button type="button" data-cmd="time" class="quick-btn shrink-0 px-3 py-1.5 rounded-full text-xs mono bg-white/5 hover:bg-cyan-500/20 active:scale-95 text-cyan-200 border border-white/10 transition cursor-pointer">time</button>
+          <button type="button" data-cmd="date" class="quick-btn shrink-0 px-3 py-1.5 rounded-full text-xs mono bg-white/5 hover:bg-cyan-500/20 active:scale-95 text-cyan-200 border border-white/10 transition cursor-pointer">date</button>
+          <button type="button" data-cmd="status" class="quick-btn shrink-0 px-3 py-1.5 rounded-full text-xs mono bg-white/5 hover:bg-cyan-500/20 active:scale-95 text-cyan-200 border border-white/10 transition cursor-pointer">status</button>
+          <button type="button" data-cmd="help" class="quick-btn shrink-0 px-3 py-1.5 rounded-full text-xs mono bg-white/5 hover:bg-cyan-500/20 active:scale-95 text-cyan-200 border border-white/10 transition cursor-pointer">help</button>
+        </div>
+
+        <!-- Chat Input Bar -->
+        <form id="commandForm" class="px-3 py-2.5 border-t border-white/10 bg-[#081120]/95 flex items-center gap-2 shrink-0">
+          <button
+            id="micBtn"
+            type="button"
+            title="Speak a command"
+            class="min-h-[44px] px-3.5 rounded-2xl border border-cyan-400/35 bg-cyan-500/10 hover:bg-cyan-500/20 active:scale-95 text-cyan-300 text-sm font-medium transition cursor-pointer shrink-0"
+          >
+            Mic
+          </button>
+          <input
+            id="commandInput"
+            type="text"
+            enterkeyhint="send"
+            placeholder="Ask P.A.R.I. anything..."
+            autocomplete="off"
+            class="flex-1 min-w-0 min-h-[44px] bg-white/5 border border-white/10 rounded-2xl px-4 py-2 text-base sm:text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:border-cyan-400 transition"
+          />
+          <button
+            type="submit"
+            class="min-h-[44px] px-4 sm:px-5 rounded-2xl bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-slate-950 font-semibold text-sm transition cursor-pointer shrink-0 shadow-[0_0_16px_rgba(34,211,238,0.3)]"
+          >
+            Send
+          </button>
+        </form>
+      </div>
+
+      <!-- VIEW 2: TASKS SCREEN -->
+      <section id="tasksPanel" class="hidden flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-semibold text-white">Daily Tasks</h2>
+            <p class="text-xs text-slate-400">Or type "todo ..." in Chat</p>
+          </div>
+          <button id="clearDoneTasksBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/20 text-xs cursor-pointer">
+            Clear completed
+          </button>
+        </div>
+        <form id="taskForm" class="flex gap-2">
+          <input
+            id="taskInput"
+            type="text"
+            placeholder="Add a new task..."
+            class="flex-1 min-w-0 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-100 focus:outline-none focus:border-cyan-400"
+          />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs cursor-pointer shrink-0">
+            Add Task
+          </button>
+        </form>
+        <ul id="tasksList" class="space-y-2 text-sm text-slate-200"></ul>
+      </section>
+
+      <!-- VIEW 3: NOTES SCREEN -->
+      <section id="notesPanel" class="hidden flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-semibold text-white">Quick Notes</h2>
+            <p class="text-xs text-slate-400">Or type "note ..." in Chat</p>
+          </div>
+          <button id="clearNotesBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/20 text-xs cursor-pointer">
+            Clear all
+          </button>
+        </div>
+        <ul id="notesList" class="space-y-2 text-sm text-slate-200"></ul>
+      </section>
+
+      <!-- VIEW 4: SKILLS SCREEN -->
+      <section id="skillsPanel" class="hidden flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-semibold text-white">P.A.R.I. Skills &amp; Training</h2>
+          <p class="text-xs text-slate-400">Teach custom trigger =&gt; reply pairs</p>
+        </div>
+        <form id="skillForm" class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="skillTriggerInput"
+            type="text"
+            placeholder="When I say (e.g., suit up)"
+            class="sm:w-1/3 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-100 focus:outline-none focus:border-cyan-400"
+          />
+          <input
+            id="skillReplyInput"
+            type="text"
+            placeholder="P.A.R.I. replies..."
+            class="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-100 focus:outline-none focus:border-cyan-400"
+          />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs cursor-pointer shrink-0">
+            Add Skill
+          </button>
+        </form>
+        <ul id="skillsList" class="space-y-2 text-xs text-slate-200"></ul>
+      </section>
+
+      <!-- VIEW 5: HISTORY SCREEN -->
+      <section id="historyPanel" class="hidden flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-white">Chat History</h2>
+            <p class="text-xs text-slate-400">Auto-saved on your device</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="newChatBtn" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 text-cyan-300 border border-cyan-400/30 text-xs cursor-pointer">
+              + New Chat
+            </button>
+            <button id="clearHistoryBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/20 text-xs cursor-pointer">
+              Delete all
+            </button>
+          </div>
+        </div>
+        <ul id="historyList" class="space-y-2 text-sm text-slate-200"></ul>
+      </section>
+
+      <!-- VIEW 6: SETTINGS SCREEN -->
+      <section id="settingsPanel" class="hidden flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-semibold text-white">App Settings</h2>
+          <p class="text-xs text-slate-400">Personalize your P.A.R.I. assistant</p>
+        </div>
+        <form id="settingsForm" class="space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="userNameInput" class="block text-xs text-cyan-300 mb-1">Your Name</label>
+              <input id="userNameInput" type="text" placeholder="e.g., Boss" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-100 focus:outline-none focus:border-cyan-400" />
+            </div>
+            <div>
+              <label for="assistantNameInput" class="block text-xs text-cyan-300 mb-1">Assistant Name</label>
+              <input id="assistantNameInput" type="text" placeholder="e.g., P.A.R.I." class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-100 focus:outline-none focus:border-cyan-400" />
+            </div>
+            <div>
+              <label for="cityInput" class="block text-xs text-cyan-300 mb-1">Default City (Weather)</label>
+              <input id="cityInput" type="text" placeholder="e.g., Bhopal" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-100 focus:outline-none focus:border-cyan-400" />
+            </div>
+            <div>
+              <label for="apiKeyInput" class="block text-xs text-cyan-300 mb-1">Gemini API Key</label>
+              <input id="apiKeyInput" type="password" placeholder="Paste Gemini API key" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-100 focus:outline-none focus:border-cyan-400" />
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+            <div>
+              <label for="voiceSelect" class="block text-xs text-cyan-300 mb-1">P.A.R.I. Talking Voice</label>
+              <div class="flex gap-2">
+                <select id="voiceSelect" class="flex-1 min-w-0 bg-[#070f1d] border border-white/15 rounded-xl px-3 py-2 text-base sm:text-sm text-slate-100 focus:outline-none focus:border-cyan-400">
+                  <option value="">Auto (Best P.A.R.I. Match)</option>
+                </select>
+                <button id="testVoiceBtn" type="button" class="px-3.5 py-2 rounded-xl border border-cyan-400/35 bg-cyan-500/10 text-cyan-200 text-xs cursor-pointer shrink-0">
+                  Test Voice
+                </button>
+              </div>
+            </div>
+            <div>
+              <label for="pitchRange" class="block text-xs text-cyan-300 mb-1">
+                Voice Tone (<span id="pitchLabel">0.90</span>)
+              </label>
+              <input id="pitchRange" type="range" min="0.6" max="1.3" step="0.05" value="0.9" class="w-full accent-cyan-400 cursor-pointer h-8" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-2xl bg-cyan-400 hover:bg-cyan-300 active:scale-[0.99] text-slate-950 font-semibold text-sm transition cursor-pointer">
+            Save
+          </button>
+        </form>
+      </section>
+
+    </div>
+
+    <!-- Native Mobile Bottom Tab Navigation -->
+    <nav class="no-select px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#060c18]/95 backdrop-blur-md grid grid-cols-6 gap-1 shrink-0">
+      <button id="chatToggle" type="button" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-medium text-cyan-300 bg-cyan-500/10 cursor-pointer">
+        <span class="text-sm leading-none mb-0.5">💬</span>
+        <span>Chat</span>
+      </button>
+      <button id="tasksToggle" type="button" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-medium text-slate-400 hover:text-cyan-200 cursor-pointer truncate">
+        <span class="text-sm leading-none mb-0.5">✅</span>
+        <span>Tasks (0)</span>
+      </button>
+      <button id="notesToggle" type="button" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-medium text-slate-400 hover:text-cyan-200 cursor-pointer truncate">
+        <span class="text-sm leading-none mb-0.5">📝</span>
+        <span>Notes (0)</span>
+      </button>
+      <button id="skillsToggle" type="button" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-medium text-slate-400 hover:text-cyan-200 cursor-pointer truncate">
+        <span class="text-sm leading-none mb-0.5">⚡</span>
+        <span>Skills (0)</span>
+      </button>
+      <button id="historyToggle" type="button" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-medium text-slate-400 hover:text-cyan-200 cursor-pointer truncate">
+        <span class="text-sm leading-none mb-0.5">🕒</span>
+        <span>History</span>
+      </button>
+      <button id="settingsToggle" type="button" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-medium text-slate-400 hover:text-cyan-200 cursor-pointer truncate">
+        <span class="text-sm leading-none mb-0.5">⚙️</span>
+        <span>Settings</span>
+      </button>
+    </nav>
+
+  </main>
+
+  <script>
+    // 1. Grab DOM elements
+    const arcReactor = document.getElementById('arcReactor');
+    const chatView = document.getElementById('chatView');
+    const chatLog = document.getElementById('chatLog');
+    const commandForm = document.getElementById('commandForm');
+    const commandInput = document.getElementById('commandInput');
+    const voiceToggle = document.getElementById('voiceToggle');
+    const langToggle = document.getElementById('langToggle');
+    const sfxToggle = document.getElementById('sfxToggle');
+    const micBtn = document.getElementById('micBtn');
+    const timerBadge = document.getElementById('timerBadge');
+    const liveClock = document.getElementById('liveClock');
+    const weatherBadge = document.getElementById('weatherBadge');
+    const exportBtn = document.getElementById('exportBtn');
+    const clearChatBtn = document.getElementById('clearChatBtn');
+    const chatToggle = document.getElementById('chatToggle');
+    const historyToggle = document.getElementById('historyToggle');
+    const historyPanel = document.getElementById('historyPanel');
+    const historyList = document.getElementById('historyList');
+    const newChatBtn = document.getElementById('newChatBtn');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    const tasksToggle = document.getElementById('tasksToggle');
+    const tasksPanel = document.getElementById('tasksPanel');
+    const taskForm = document.getElementById('taskForm');
+    const taskInput = document.getElementById('taskInput');
+    const tasksList = document.getElementById('tasksList');
+    const clearDoneTasksBtn = document.getElementById('clearDoneTasksBtn');
+    const notesToggle = document.getElementById('notesToggle');
+    const notesPanel = document.getElementById('notesPanel');
+    const notesList = document.getElementById('notesList');
+    const clearNotesBtn = document.getElementById('clearNotesBtn');
+    const skillsToggle = document.getElementById('skillsToggle');
+    const skillsPanel = document.getElementById('skillsPanel');
+    const skillForm = document.getElementById('skillForm');
+    const skillTriggerInput = document.getElementById('skillTriggerInput');
+    const skillReplyInput = document.getElementById('skillReplyInput');
+    const skillsList = document.getElementById('skillsList');
+    const settingsToggle = document.getElementById('settingsToggle');
+    const settingsPanel = document.getElementById('settingsPanel');
+    const settingsForm = document.getElementById('settingsForm');
+    const userNameInput = document.getElementById('userNameInput');
+    const assistantNameInput = document.getElementById('assistantNameInput');
+    const cityInput = document.getElementById('cityInput');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const voiceSelect = document.getElementById('voiceSelect');
+    const testVoiceBtn = document.getElementById('testVoiceBtn');
+    const pitchRange = document.getElementById('pitchRange');
+    const pitchLabel = document.getElementById('pitchLabel');
+    const assistantTitle = document.getElementById('assistantTitle');
+    const aiModeSubtitle = document.getElementById('aiModeSubtitle');
+    const quickButtons = document.querySelectorAll('.quick-btn');
+
+    let voiceEnabled = true;
+    let sfxEnabled = true;
+    let audioCtx = null;
+    let audioUnlocked = false;
+    let timerInterval = null;
+    let clockInterval = null;
+    let remainingSeconds = 0;
+    let notes = [];
+    let todos = [];
+    let customSkills = [];
+    let transcriptHistory = [];
+    let chatMessages = [];
+    let chatSessions = [];
+    let aiHistory = [];
+    let currentWeatherSummary = '';
+    let availableVoices = [];
+    let voiceBlockedNotified = false;
+    let activeGeminiModel = '';
+    let settings = {
+      userName: 'Boss',
+      assistantName: 'P.A.R.I.',
+      city: 'Bhopal',
+      apiKey: '',
+      voiceURI: '',
+      voicePitch: 0.9,
+      lang: 'en'
+    };
+
+    // Load saved data safely from localStorage
+    try {
+      const savedNotes = localStorage.getItem('jarvis_notes_v2');
+      if (savedNotes) notes = JSON.parse(savedNotes);
+    } catch (e) { notes = []; }
+    try {
+      const savedTodos = localStorage.getItem('jarvis_todos_v7');
+      if (savedTodos) todos = JSON.parse(savedTodos);
+    } catch (e) { todos = []; }
+    try {
+      const DEFAULT_SKILLS = [
+        { trigger: 'who are you', reply: 'I am P.A.R.I., your personal assistant for tasks, notes, weather, timers, math, unit conversions, facts, and voice commands.' },
+        { trigger: 'tum kaun ho', reply: 'Main P.A.R.I. hoon — aapki personal assistant! Main aapke tasks, notes, mausam, timer, hisab aur sawalon me madad karti hoon.' },
+        { trigger: 'kaise ho', reply: 'Main bilkul badhiya hoon! Bataiye aaj main aapki kya madad karun?' },
+        { trigger: 'kaisi ho', reply: 'Main ekdum fit aur ready hoon! Boliye kya kaam hai?' },
+        { trigger: 'how are you', reply: 'All systems are running smoothly! Ready whenever you are.' },
+        { trigger: 'good morning', reply: 'Good morning! Say "briefing" for your daily summary, weather, and tasks.' },
+        { trigger: 'good afternoon', reply: 'Good afternoon! Hope your day is going well. Need a quick timer or task check?' },
+        { trigger: 'good evening', reply: 'Good evening! Would you like your daily briefing or weather update?' },
+        { trigger: 'good night', reply: 'Good night! Rest well, and I will keep your tasks and notes safe.' },
+        { trigger: 'thank you', reply: 'You are most welcome! Always here to help.' },
+        { trigger: 'thanks', reply: 'Anytime! Let me know if you need anything else.' },
+        { trigger: 'shukriya', reply: 'Koi baat nahi! Jab bhi zaroorat ho bas bol dijiyega.' },
+        { trigger: 'dhanyawad', reply: 'Koi baat nahi! Aapki madad karke accha laga.' },
+        { trigger: 'bye', reply: 'Goodbye! Call me anytime you need assistance.' },
+        { trigger: 'alvida', reply: 'Alvida! Phir milenge, apna khayal rakhiyega.' },
+        { trigger: 'what can you do', reply: 'I can check weather, manage tasks and notes, run timers, solve math & percentages, convert units (km/miles, C/F, kg/lbs), tell jokes, facts, riddles, and chat in Hindi or English.' },
+        { trigger: 'kya kar sakti ho', reply: 'Main mausam bata sakti hoon, tasks aur notes save kar sakti hoon, timer laga sakti hoon, math aur unit convert kar sakti hoon, aur jokes, facts aur paheliyan bhi suna sakti hoon!' },
+        { trigger: 'what is ai', reply: 'AI (Artificial Intelligence) is technology that lets computers learn patterns, understand language, and assist humans with tasks.' },
+        { trigger: 'ai kya hai', reply: 'AI (Artificial Intelligence) aisi technology hai jisse computers insaan ki tarah seekh sakte hain aur hamare kaam aasaan bana sakte hain.' },
+        { trigger: 'what is html', reply: 'HTML (HyperText Markup Language) is the building block of web pages — it creates the structure, buttons, and text you see on screen.' },
+        { trigger: 'what is python', reply: 'Python is a beginner-friendly programming language widely used for AI, data science, automation, and web apps.' },
+        { trigger: 'capital of india', reply: 'The capital of India is New Delhi.' },
+        { trigger: 'bharat ki rajdhani', reply: 'Bharat ki rajdhani New Delhi hai.' },
+        { trigger: 'speed of light', reply: 'The speed of light in a vacuum is approximately 299,792 kilometers per second (about 300,000 km/s).' },
+        { trigger: 'study tips', reply: 'Try the Pomodoro method: study focused for 25 minutes ("timer 25"), take a 5-minute break, and test yourself with active recall.' },
+        { trigger: 'padhai ke tips', reply: '25 minute poora dhyan lagakar padhein ("timer 25" bolein), phir 5 minute ka break lein, aur jo padha hai use bina dekhe likhkar revise karein.' },
+        { trigger: 'health tips', reply: 'Drink water regularly, take short screen breaks every 30 minutes, get 7-8 hours of sleep, and move your body daily.' }
+      ];
+      const savedSkills = localStorage.getItem('jarvis_skills_v5');
+      if (savedSkills) {
+        customSkills = JSON.parse(savedSkills);
+        DEFAULT_SKILLS.forEach((def) => {
+          if (!customSkills.some((s) => s.trigger === def.trigger)) {
+            customSkills.push(def);
+          }
+        });
+      } else {
+        customSkills = DEFAULT_SKILLS.slice();
+      }
+    } catch (e) { customSkills = []; }
+    try {
+      const savedChat = localStorage.getItem('pari_chat_messages_v1');
+      if (savedChat) chatMessages = JSON.parse(savedChat);
+    } catch (e) { chatMessages = []; }
+    try {
+      const savedSessions = localStorage.getItem('pari_chat_sessions_v1');
+      if (savedSessions) chatSessions = JSON.parse(savedSessions);
+    } catch (e) { chatSessions = []; }
+    try {
+      const savedAiHist = localStorage.getItem('pari_ai_history_v1');
+      if (savedAiHist) aiHistory = JSON.parse(savedAiHist);
+    } catch (e) { aiHistory = []; }
+    try {
+      const savedSettings = localStorage.getItem('jarvis_settings_v3');
+      if (savedSettings) {
+        settings = Object.assign(settings, JSON.parse(savedSettings));
+        if (settings.assistantName === 'J.A.R.V.I.S.') settings.assistantName = 'P.A.R.I.';
+      }
+    } catch (e) {}
+
+    // Unlock Web Audio on first mobile tap
+    function unlockMobileAudio() {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        try {
+          if (!audioCtx) audioCtx = new AudioContextClass();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (e) {}
+      }
+    }
+    document.addEventListener('touchstart', unlockMobileAudio, { once: true, passive: true });
+    document.addEventListener('click', unlockMobileAudio, { once: true });
+
+    // Tab View Switcher (Real Mobile App Screen Switching)
+    const VIEW_MAP = {
+      chat: { el: chatView, btn: chatToggle },
+      tasks: { el: tasksPanel, btn: tasksToggle },
+      notes: { el: notesPanel, btn: notesToggle },
+      skills: { el: skillsPanel, btn: skillsToggle },
+      history: { el: historyPanel, btn: historyToggle },
+      settings: { el: settingsPanel, btn: settingsToggle }
+    };
+
+    function switchTab(tabKey) {
+      Object.keys(VIEW_MAP).forEach((key) => {
+        const item = VIEW_MAP[key];
+        const active = key === tabKey;
+        if (active) {
+          item.el.classList.remove('hidden');
+          item.btn.classList.add('text-cyan-300', 'bg-cyan-500/10');
+          item.btn.classList.remove('text-slate-400');
+        } else {
+          item.el.classList.add('hidden');
+          item.btn.classList.remove('text-cyan-300', 'bg-cyan-500/10');
+          item.btn.classList.add('text-slate-400');
+        }
+      });
+    }
+
+    chatToggle.addEventListener('click', () => switchTab('chat'));
+    tasksToggle.addEventListener('click', () => switchTab('tasks'));
+    notesToggle.addEventListener('click', () => switchTab('notes'));
+    skillsToggle.addEventListener('click', () => switchTab('skills'));
+    historyToggle.addEventListener('click', () => switchTab('history'));
+    settingsToggle.addEventListener('click', () => switchTab('settings'));
+
+    // Voice Selection
+    function pickJarvisVoice(voices) {
+      if (!voices || voices.length === 0) return null;
+      if (settings.voiceURI) {
+        const chosen = voices.find((v) => v.voiceURI === settings.voiceURI);
+        if (chosen) return chosen;
+      }
+      if (settings.lang === 'hi') {
+        return voices.find((v) => /en[-_]in/i.test(v.lang)) ||
+          voices.find((v) => /hi[-_]in/i.test(v.lang)) ||
+          voices.find((v) => /hindi/i.test(v.name)) ||
+          voices[0];
+      }
+      const priorityPatterns = [/daniel/i, /google uk english male/i, /microsoft george/i, /arthur/i, /oliver/i, /ryan/i, /male.*en[-_]gb/i];
+      for (const pattern of priorityPatterns) {
+        const match = voices.find((v) => pattern.test(v.name) || pattern.test(v.name + ' ' + v.lang));
+        if (match) return match;
+      }
+      return voices.find((v) => /en[-_]gb/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang)) || voices[0];
+    }
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return;
+      availableVoices = window.speechSynthesis.getVoices() || [];
+      const currentVal = settings.voiceURI || '';
+      voiceSelect.innerHTML = '<option value="">Auto (Best P.A.R.I. Match)</option>';
+      availableVoices.forEach((voice) => {
+        const opt = document.createElement('option');
+        opt.value = voice.voiceURI;
+        opt.textContent = voice.name + ' (' + voice.lang + ')';
+        if (voice.voiceURI === currentVal) opt.selected = true;
+        voiceSelect.appendChild(opt);
+      });
+    }
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    // Live Clock
+    function updateClock() {
+      liveClock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+    if (clockInterval) clearInterval(clockInterval);
+    updateClock();
+    clockInterval = setInterval(updateClock, 1000);
+
+    // Live Weather
+    const WEATHER_CODES = {
+      0: 'Clear', 1: 'Mainly clear', 2: 'Partly cloudy', 3: 'Overcast',
+      45: 'Foggy', 48: 'Rime fog', 51: 'Light drizzle', 61: 'Light rain',
+      63: 'Moderate rain', 65: 'Heavy rain', 80: 'Rain showers', 95: 'Thunderstorm'
+    };
+
+    async function fetchWeather(cityName) {
+      const targetCity = (cityName || settings.city || 'Bhopal').trim();
+      weatherBadge.textContent = 'Weather: Checking...';
+      try {
+        const geoRes = await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(targetCity) + '&count=1');
+        const geoData = await geoRes.json();
+        if (!geoData.results || geoData.results.length === 0) {
+          weatherBadge.textContent = 'Weather: City not found';
+          return 'I could not find weather data for "' + targetCity + '".';
+        }
+        const loc = geoData.results[0];
+        const wxRes = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + loc.latitude + '&longitude=' + loc.longitude + '&current_weather=true');
+        const wxData = await wxRes.json();
+        const cw = wxData.current_weather;
+        const desc = WEATHER_CODES[cw.weathercode] || 'Active conditions';
+        const summary = loc.name + ': ' + Math.round(cw.temperature) + '°C, ' + desc;
+        currentWeatherSummary = summary;
+        weatherBadge.textContent = summary;
+        return loc.name + ' me abhi ' + Math.round(cw.temperature) + '°C hai aur mausam ' + desc.toLowerCase() + ' hai (hawa ' + Math.round(cw.windspeed) + ' km/h).';
+      } catch (e) {
+        weatherBadge.textContent = 'Weather: Offline';
+        return 'Unable to reach the weather service right now.';
+      }
+    }
+
+    // Sound Effects
+    function playTone(freq, duration, type, delay) {
+      if (!sfxEnabled) return;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      try {
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const startAt = audioCtx.currentTime + (delay || 0);
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, startAt);
+        gain.gain.setValueAtTime(0.06, startAt);
+        gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(startAt);
+        osc.stop(startAt + duration);
+      } catch (e) {}
+    }
+    function playSendSFX() { playTone(680, 0.08, 'sine', 0); }
+    function playReplySFX() { playTone(520, 0.08, 'triangle', 0); playTone(780, 0.11, 'sine', 0.07); }
+    function playAlarmSFX() { playTone(880, 0.14, 'sine', 0); playTone(1046, 0.14, 'sine', 0.16); playTone(1318, 0.24, 'sine', 0.32); }
+
+    function applySettingsUI() {
+      assistantTitle.textContent = settings.assistantName;
+      userNameInput.value = settings.userName;
+      assistantNameInput.value = settings.assistantName;
+      cityInput.value = settings.city || 'Bhopal';
+      apiKeyInput.value = settings.apiKey || '';
+      pitchRange.value = settings.voicePitch || 0.9;
+      pitchLabel.textContent = Number(pitchRange.value).toFixed(2);
+      langToggle.textContent = settings.lang === 'hi' ? 'Lang: HI' : 'Lang: EN';
+      if (typeof recognition !== 'undefined' && recognition) {
+        recognition.lang = settings.lang === 'hi' ? 'hi-IN' : 'en-US';
+      }
+      aiModeSubtitle.textContent = settings.apiKey ? 'v8.0 • AI CONNECTED' : 'v8.0 • PERSONAL APP';
+    }
+
+    function saveSettings() { try { localStorage.setItem('jarvis_settings_v3', JSON.stringify(settings)); } catch (e) {} }
+    function saveNotes() { try { localStorage.setItem('jarvis_notes_v2', JSON.stringify(notes)); } catch (e) {} }
+    function saveTodos() { try { localStorage.setItem('jarvis_todos_v7', JSON.stringify(todos)); } catch (e) {} }
+    function saveSkills() { try { localStorage.setItem('jarvis_skills_v5', JSON.stringify(customSkills)); } catch (e) {} }
+    function saveChatState() {
+      try {
+        localStorage.setItem('pari_chat_messages_v1', JSON.stringify(chatMessages.slice(-80)));
+        localStorage.setItem('pari_ai_history_v1', JSON.stringify(aiHistory.slice(-20)));
+      } catch (e) {}
+    }
+    function saveSessions() {
+      try { localStorage.setItem('pari_chat_sessions_v1', JSON.stringify(chatSessions.slice(0, 20))); } catch (e) {}
+    }
+
+    function renderTodos() {
+      const openCount = todos.filter((t) => !t.done).length;
+      tasksToggle.querySelectorAll('span')[1].textContent = 'Tasks (' + openCount + ')';
+      tasksList.innerHTML = '';
+      if (todos.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'text-slate-400 italic';
+        empty.textContent = 'No tasks yet. Add one above or type "todo Review code".';
+        tasksList.appendChild(empty);
+        return;
+      }
+      todos.forEach((task, index) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between gap-2 bg-white/5 px-3.5 py-2.5 rounded-xl border border-white/10';
+        const left = document.createElement('label');
+        left.className = 'flex items-center gap-2.5 cursor-pointer flex-1 min-w-0';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = task.done;
+        cb.className = 'w-4 h-4 accent-cyan-400 cursor-pointer shrink-0';
+        cb.addEventListener('change', () => { task.done = cb.checked; saveTodos(); renderTodos(); });
+        const textSpan = document.createElement('span');
+        textSpan.textContent = (index + 1) + '. ' + task.text;
+        textSpan.className = task.done ? 'line-through text-slate-500 break-words' : 'break-words';
+        left.appendChild(cb);
+        left.appendChild(textSpan);
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'text-slate-400 hover:text-rose-300 text-xs py-1 px-1.5 cursor-pointer shrink-0';
+        delBtn.textContent = 'Remove';
+        delBtn.addEventListener('click', () => { todos.splice(index, 1); saveTodos(); renderTodos(); });
+        li.appendChild(left);
+        li.appendChild(delBtn);
+        tasksList.appendChild(li);
+      });
+    }
+
+    function renderNotes() {
+      notesToggle.querySelectorAll('span')[1].textContent = 'Notes (' + notes.length + ')';
+      notesList.innerHTML = '';
+      if (notes.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'text-slate-400 italic';
+        empty.textContent = 'No notes yet. Type "note buy milk" in Chat to add one.';
+        notesList.appendChild(empty);
+        return;
+      }
+      notes.forEach((item, index) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between gap-2 bg-white/5 px-3.5 py-2.5 rounded-xl border border-white/10';
+        const span = document.createElement('span');
+        span.className = 'break-words min-w-0';
+        span.textContent = (index + 1) + '. ' + item;
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'text-slate-400 hover:text-rose-300 text-xs py-1 px-1.5 cursor-pointer shrink-0';
+        delBtn.textContent = 'Remove';
+        delBtn.addEventListener('click', () => { notes.splice(index, 1); saveNotes(); renderNotes(); });
+        li.appendChild(span);
+        li.appendChild(delBtn);
+        notesList.appendChild(li);
+      });
+    }
+
+    function renderSkills() {
+      skillsToggle.querySelectorAll('span')[1].textContent = 'Skills (' + customSkills.length + ')';
+      skillsList.innerHTML = '';
+      if (customSkills.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'text-slate-400 italic';
+        empty.textContent = 'No custom skills yet.';
+        skillsList.appendChild(empty);
+        return;
+      }
+      customSkills.forEach((skill, index) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between gap-2 bg-white/5 px-3.5 py-2.5 rounded-xl border border-white/10';
+        const span = document.createElement('span');
+        span.className = 'break-words min-w-0';
+        span.innerHTML = '<strong class="text-cyan-300 mono"></strong> <span class="text-slate-400">=></span> <span class="text-slate-200"></span>';
+        span.querySelector('strong').textContent = skill.trigger;
+        span.querySelectorAll('span')[1].textContent = skill.reply;
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'text-slate-400 hover:text-rose-300 text-xs py-1 px-1.5 cursor-pointer shrink-0';
+        delBtn.textContent = 'Remove';
+        delBtn.addEventListener('click', () => { customSkills.splice(index, 1); saveSkills(); renderSkills(); });
+        li.appendChild(span);
+        li.appendChild(delBtn);
+        skillsList.appendChild(li);
+      });
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = '';
+      if (chatSessions.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'text-slate-400 italic';
+        empty.textContent = 'No archived chats yet. Current chat auto-saves! Tap "+ New Chat" or "Clear" to archive.';
+        historyList.appendChild(empty);
+        return;
+      }
+      chatSessions.forEach((sess, idx) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between gap-2 bg-white/5 px-3.5 py-2.5 rounded-xl border border-white/10';
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'text-left flex-1 min-w-0 cursor-pointer hover:text-cyan-300';
+        openBtn.innerHTML = '<div class="font-medium truncate"></div><div class="text-[10px] text-slate-400 mono"></div>';
+        openBtn.querySelectorAll('div')[0].textContent = sess.title || 'Chat Session';
+        openBtn.querySelectorAll('div')[1].textContent = sess.date + ' • ' + sess.messages.length + ' msgs';
+        openBtn.addEventListener('click', () => {
+          archiveCurrentChat();
+          chatMessages = sess.messages.slice();
+          aiHistory = (sess.aiHistory || []).slice();
+          saveChatState();
+          restoreChatUI();
+          switchTab('chat');
+        });
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'text-slate-400 hover:text-rose-300 text-xs py-1 px-1.5 cursor-pointer shrink-0';
+        delBtn.textContent = 'Remove';
+        delBtn.addEventListener('click', () => { chatSessions.splice(idx, 1); saveSessions(); renderHistory(); });
+        li.appendChild(openBtn);
+        li.appendChild(delBtn);
+        historyList.appendChild(li);
+      });
+    }
+
+    function archiveCurrentChat() {
+      const userMsgs = chatMessages.filter((m) => m.sender === 'user');
+      if (userMsgs.length === 0) return;
+      chatSessions.unshift({
+        title: userMsgs[0].text.slice(0, 42),
+        date: new Date().toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+        messages: chatMessages.slice(-80),
+        aiHistory: aiHistory.slice(-20)
+      });
+      saveSessions();
+      renderHistory();
+    }
+
+    function addOrUpdateSkill(trigger, reply) {
+      const cleanTrigger = trigger.trim().toLowerCase();
+      const cleanReply = reply.trim();
+      if (!cleanTrigger || !cleanReply) return false;
+      const existing = customSkills.find((s) => s.trigger === cleanTrigger);
+      if (existing) existing.reply = cleanReply;
+      else customSkills.push({ trigger: cleanTrigger, reply: cleanReply });
+      saveSkills();
+      renderSkills();
+      return true;
+    }
+
+    // Speech Output
+    function speak(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        const voices = availableVoices.length ? availableVoices : window.speechSynthesis.getVoices();
+        const selectedVoice = pickJarvisVoice(voices);
+        if (selectedVoice) utterance.voice = selectedVoice;
+        utterance.lang = settings.lang === 'hi' ? 'hi-IN' : 'en-US';
+        utterance.rate = 0.98;
+        utterance.pitch = Number(settings.voicePitch) || 0.9;
+        let started = false;
+        utterance.onstart = () => { started = true; arcReactor.classList.add('speaking'); };
+        utterance.onend = () => { arcReactor.classList.remove('speaking'); };
+        utterance.onerror = () => {
+          arcReactor.classList.remove('speaking');
+          if (!voiceBlockedNotified) {
+            voiceBlockedNotified = true;
+            addMessage('jarvis', 'Note: Voice playback is blocked in this preview window.', null, true, true);
+          }
+        };
+        window.speechSynthesis.speak(utterance);
+        window.speechSynthesis.resume();
+        setTimeout(() => {
+          if (!started && !window.speechSynthesis.speaking && !voiceBlockedNotified) {
+            voiceBlockedNotified = true;
+          }
+        }, 900);
+      } catch (e) {
+        arcReactor.classList.remove('speaking');
+      }
+    }
+
+    function renderBubbleOnly(sender, text, linkInfo) {
+      const wrapper = document.createElement('div');
+      const isJarvis = sender === 'jarvis';
+      const senderLabel = isJarvis ? settings.assistantName : settings.userName;
+      wrapper.className = isJarvis ? 'flex flex-col items-start' : 'flex flex-col items-end';
+      const label = document.createElement('span');
+      label.className = 'text-[11px] mono uppercase tracking-wider mb-1 ' + (isJarvis ? 'text-cyan-400' : 'text-slate-400');
+      label.textContent = senderLabel;
+      const bubble = document.createElement('div');
+      bubble.className = isJarvis
+        ? 'max-w-[86%] rounded-2xl rounded-tl-sm px-4 py-2.5 bg-[#0e1e36] border border-cyan-500/25 text-cyan-50 leading-relaxed space-y-2 break-words shadow-sm'
+        : 'max-w-[86%] rounded-2xl rounded-tr-sm px-4 py-2.5 bg-cyan-500/20 border border-cyan-400/30 text-white leading-relaxed break-words shadow-sm';
+      const textNode = document.createElement('p');
+      textNode.textContent = text;
+      bubble.appendChild(textNode);
+      if (linkInfo && linkInfo.url) {
+        const anchor = document.createElement('a');
+        anchor.href = linkInfo.url;
+        anchor.target = '_blank';
+        anchor.rel = 'noopener noreferrer';
+        anchor.className = 'inline-block px-3 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 hover:bg-cyan-500/30 text-xs font-medium transition';
+        anchor.textContent = linkInfo.label || 'Open Link';
+        bubble.appendChild(anchor);
+      }
+      wrapper.appendChild(label);
+      wrapper.appendChild(bubble);
+      chatLog.appendChild(wrapper);
+      chatLog.scrollTop = chatLog.scrollHeight;
+      return textNode;
+    }
+
+    function restoreChatUI() {
+      chatLog.innerHTML = '';
+      transcriptHistory = [];
+      chatMessages.forEach((m) => {
+        const senderLabel = m.sender === 'jarvis' ? settings.assistantName : settings.userName;
+        transcriptHistory.push('[' + (m.time || '') + '] ' + senderLabel + ': ' + m.text);
+        renderBubbleOnly(m.sender, m.text, m.linkInfo || null);
+      });
+    }
+
+    function addMessage(sender, text, linkInfo, skipSound, skipSpeech) {
+      const isJarvis = sender === 'jarvis';
+      const senderLabel = isJarvis ? settings.assistantName : settings.userName;
+      const timeStr = new Date().toLocaleTimeString();
+      transcriptHistory.push('[' + timeStr + '] ' + senderLabel + ': ' + text);
+      chatMessages.push({ sender, text, linkInfo: linkInfo || null, time: timeStr });
+      saveChatState();
+      const textNode = renderBubbleOnly(sender, text, linkInfo);
+      if (isJarvis) {
+        if (!skipSound) playReplySFX();
+        if (!skipSpeech) speak(text);
+      }
+      return textNode;
+    }
+
+    function safeCalculate(expr) {
+      const sanitized = expr.replace(/[^0-9+\-*/().\s]/g, '').trim();
+      if (!sanitized || !/[0-9]/.test(sanitized)) return null;
+      try {
+        const result = Function('"use strict"; return (' + sanitized + ')')();
+        if (typeof result !== 'number' || !Number.isFinite(result)) return null;
+        return Number.isInteger(result) ? result : Number(result.toFixed(4));
+      } catch (e) { return null; }
+    }
+
+    function formatTime(totalSec) {
+      return String(Math.floor(totalSec / 60)).padStart(2, '0') + ':' + String(totalSec % 60).padStart(2, '0');
+    }
+
+    function startTimer(seconds) {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      remainingSeconds = seconds;
+      timerBadge.textContent = 'TIMER ' + formatTime(remainingSeconds);
+      timerBadge.classList.remove('hidden');
+      timerInterval = setInterval(() => {
+        remainingSeconds -= 1;
+        if (remainingSeconds <= 0) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          timerBadge.classList.add('hidden');
+          playAlarmSFX();
+          addMessage('jarvis', 'Focus timer complete, ' + settings.userName + '! Time is up.', null, true);
+          return;
+        }
+        timerBadge.textContent = 'TIMER ' + formatTime(remainingSeconds);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; timerBadge.classList.add('hidden'); return true; }
+      return false;
+    }
+
+    const SITE_MAP = {
+      youtube: 'https://www.youtube.com', google: 'https://www.google.com',
+      github: 'https://github.com', wikipedia: 'https://www.wikipedia.org',
+      gmail: 'https://mail.google.com', calendar: 'https://calendar.google.com'
+    };
+
+    // Gemini AI with Auto-Model Discovery & Multi-turn Memory
+    async function callGeminiModel(modelId, systemPrompt, recentHistory) {
+      const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelId) + ':generateContent?key=' + encodeURIComponent(settings.apiKey);
+      return fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: recentHistory
+        })
+      });
+    }
+
+    async function discoverGeminiModel() {
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(settings.apiKey));
+      if (!res.ok) return null;
+      const listData = await res.json();
+      const models = (listData && listData.models) || [];
+      const usable = models.filter((m) =>
+        m.supportedGenerationMethods &&
+        m.supportedGenerationMethods.includes('generateContent') &&
+        /gemini/i.test(m.name) &&
+        !/(embedding|tts|image|transcribe|robotics|decision)/i.test(m.name)
+      );
+      const preferred = usable.find((m) => /flash/i.test(m.name)) || usable[0];
+      return preferred ? preferred.name.replace(/^models\//, '') : null;
+    }
+
+    async function askGeminiAI(userPrompt) {
+      const langNote = settings.lang === 'hi'
+        ? ' Talk in warm, friendly Hinglish (natural mix of Hindi and English in Roman script, like a helpful friend).'
+        : ' Talk in a warm, friendly, conversational Hinglish or English tone matching the user.';
+      const systemPrompt = 'You are ' + settings.assistantName + ', a warm, supportive, friendly personal AI assistant. Address the user as ' + settings.userName + '. Answer freely and thoroughly on any topic—casual chat, study, coding, ideas, or daily life—without artificial length limits.' + langNote;
+
+      aiHistory.push({ role: 'user', parts: [{ text: userPrompt }] });
+      const recentHistory = aiHistory.slice(-16);
+
+      const candidates = activeGeminiModel
+        ? [activeGeminiModel]
+        : ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-4-hydrogen', 'gemini-2.5-flash'];
+
+      let response = null;
+      for (const modelId of candidates) {
+        response = await callGeminiModel(modelId, systemPrompt, recentHistory);
+        if (response.ok) { activeGeminiModel = modelId; break; }
+        if (response.status !== 404) break;
+      }
+
+      if (response && response.status === 404) {
+        const discovered = await discoverGeminiModel();
+        if (discovered) {
+          response = await callGeminiModel(discovered, systemPrompt, recentHistory);
+          if (response.ok) activeGeminiModel = discovered;
+        }
+      }
+
+      if (!response || !response.ok) {
+        aiHistory.pop();
+        let detail = response ? ('API status ' + response.status) : 'No response';
+        try {
+          const errJson = await response.json();
+          if (errJson && errJson.error && errJson.error.message) detail = errJson.error.message;
+        } catch (e) {}
+        throw new Error(detail);
+      }
+
+      const data = await response.json();
+      const text = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+      const replyText = text ? text.trim() : 'I received an empty response from the AI service.';
+      aiHistory.push({ role: 'model', parts: [{ text: replyText }] });
+      return replyText;
+    }
+
+    function getLocalReply(rawInput) {
+      const cleaned = rawInput.trim();
+      const cmd = cleaned.toLowerCase();
+
+      if (cmd.startsWith('teach ')) {
+        const parts = cleaned.slice(6).split('=>');
+        if (parts.length !== 2 || !parts[0].trim() || !parts[1].trim()) {
+          return { text: 'Use the format: teach <phrase> => <reply>, or open Skills tab below.' };
+        }
+        addOrUpdateSkill(parts[0], parts[1]);
+        return { text: 'Learned! When you say "' + parts[0].trim().toLowerCase() + '", I will reply: "' + parts[1].trim() + '".' };
+      }
+
+      const matchedSkill = customSkills.find((s) => s.trigger === cmd) || customSkills.find((s) => cmd.includes(s.trigger));
+      if (matchedSkill) return { text: matchedSkill.reply };
+
+      if (cmd.includes('joke') || cmd.includes('chutkula') || cmd.includes('hansao')) {
+        const pool = settings.lang === 'hi'
+          ? ['Teacher: Sabse tez kya chalta hai? Student: Jab mummy bolein "phone rakho", tab haath sabse tez chalta hai!', 'Programmer ko dark mode kyun pasand hai? Kyunki roshni me bugs aa jaate hain!']
+          : ['Why do programmers prefer dark mode? Because light attracts bugs!', 'Why did the computer go to the doctor? Because it caught a virus!'];
+        return { text: pool[Math.floor(Math.random() * pool.length)] };
+      }
+
+      if (cmd.includes('fact') || cmd.includes('tathya')) {
+        const pool = settings.lang === 'hi'
+          ? ['Suraj ki roshni ko dharti tak pahunchne me lagbhag 8 minute 20 second lagte hain.', 'Octopus ke paas 3 dil hote hain aur uska khoon neela hota hai!']
+          : ['Light from the Sun takes about 8 minutes and 20 seconds to reach Earth.', 'Honey never spoils — 3,000-year-old honey is still edible!'];
+        return { text: pool[Math.floor(Math.random() * pool.length)] };
+      }
+
+      if (cmd.includes('riddle') || cmd.includes('paheli')) {
+        return {
+          text: settings.lang === 'hi'
+            ? 'Paheli: Wo kya hai jiske paas keys toh hain, par wo koi taala nahi khol sakta? Jawab: Keyboard!'
+            : 'Riddle: What has keys but cannot open locks? Answer: A keyboard!'
+        };
+      }
+
+      if (cmd.includes('motivat') || cmd.includes('quote') || cmd.includes('suvichar')) {
+        return {
+          text: settings.lang === 'hi'
+            ? 'Chhote-chhote roz ke kadam hi badi kamyabi banate hain. Bas lage raho!'
+            : 'Small daily steps build massive results. Keep going!'
+        };
+      }
+
+      if (cmd.includes('flip coin') || cmd.includes('toss') || cmd.includes('sikka')) {
+        return { text: 'Coin flipped: ' + (Math.random() < 0.5 ? 'Heads!' : 'Tails!') };
+      }
+
+      if (cmd.includes('dice') || cmd.includes('pasa')) {
+        return { text: 'Dice rolled: ' + (Math.floor(Math.random() * 6) + 1) + '!' };
+      }
+
+      const pctMatch = cmd.match(/^(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)$/);
+      if (pctMatch) {
+        const pct = parseFloat(pctMatch[1]);
+        const total = parseFloat(pctMatch[2]);
+        return { text: pct + '% of ' + total + ' is ' + Number(((pct / 100) * total).toFixed(4)) + '.' };
+      }
+
+      const convMatch = cmd.match(/^(?:convert\s+)?(-?\d+(?:\.\d+)?)\s*(km|miles|mi|c|f|kg|lbs|lb)\s+(?:to|in)\s+(km|miles|mi|c|f|kg|lbs|lb)$/);
+      if (convMatch) {
+        const val = parseFloat(convMatch[1]), from = convMatch[2], to = convMatch[3];
+        let out = null;
+        if (from === 'km' && (to === 'miles' || to === 'mi')) out = (val * 0.621371).toFixed(2) + ' miles';
+        else if ((from === 'miles' || from === 'mi') && to === 'km') out = (val * 1.60934).toFixed(2) + ' km';
+        else if (from === 'c' && to === 'f') out = ((val * 9 / 5) + 32).toFixed(2) + ' °F';
+        else if (from === 'f' && to === 'c') out = (((val - 32) * 5) / 9).toFixed(2) + ' °C';
+        else if (from === 'kg' && (to === 'lbs' || to === 'lb')) out = (val * 2.20462).toFixed(2) + ' lbs';
+        else if ((from === 'lbs' || from === 'lb') && to === 'kg') out = (val * 0.453592).toFixed(2) + ' kg';
+        if (out) return { text: val + ' ' + from.toUpperCase() + ' = ' + out + '.' };
+      }
+
+      if (cmd === 'hello' || cmd === 'hi' || cmd === 'hey' || cmd === 'namaste') {
+        return {
+          text: settings.lang === 'hi'
+            ? 'Namaste ' + settings.userName + '! Main ' + settings.assistantName + ' hoon, bilkul taiyar — bataiye aaj kya kaam karein?'
+            : 'Hey ' + settings.userName + '! ' + settings.assistantName + ' ready hai — bataiye aaj main aapki kya madad karun?'
+        };
+      }
+      if (cmd === 'briefing' || cmd === 'daily briefing') {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const dateStr = now.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+        const timerStr = timerInterval ? 'active (' + formatTime(remainingSeconds) + ' left)' : 'standby';
+        const wxStr = currentWeatherSummary ? 'Weather is ' + currentWeatherSummary + '. ' : '';
+        const openTasks = todos.filter((t) => !t.done).length;
+        const notesStr = notes.length === 0 ? 'no saved notes' : notes.length + ' note(s): ' + notes.join('; ');
+        return { text: 'Daily briefing for ' + settings.userName + ': It is ' + timeStr + ' on ' + dateStr + '. ' + wxStr + 'You have ' + openTasks + ' open task(s), timer is on ' + timerStr + ', and ' + notesStr + '.' };
+      }
+      if (cmd.startsWith('todo ')) {
+        const taskText = cleaned.slice(5).trim();
+        if (!taskText) return { text: 'Tell me what task to add, like "todo Build P.A.R.I.".' };
+        todos.push({ text: taskText, done: false });
+        saveTodos(); renderTodos();
+        return { text: 'Added task #' + todos.length + ': "' + taskText + '".' };
+      }
+      if (cmd === 'todos' || cmd === 'tasks' || cmd === 'show tasks') {
+        if (todos.length === 0) return { text: 'Your task list is empty. Type "todo ..." to add one.' };
+        return { text: 'Tasks: ' + todos.map((t, i) => (i + 1) + '. ' + t.text + (t.done ? ' [done]' : '')).join(' | ') };
+      }
+      if (cmd.startsWith('done ')) {
+        const idx = parseInt(cmd.slice(5).trim(), 10) - 1;
+        if (isNaN(idx) || idx < 0 || idx >= todos.length) return { text: 'Specify a valid task number, like "done 1".' };
+        todos[idx].done = true; saveTodos(); renderTodos();
+        return { text: 'Marked task #' + (idx + 1) + ' complete: "' + todos[idx].text + '".' };
+      }
+      if (cmd === 'clear todos' || cmd === 'clear tasks') {
+        todos = []; saveTodos(); renderTodos();
+        return { text: 'All tasks cleared.' };
+      }
+      if (cmd.startsWith('search ')) {
+        const query = cleaned.slice(7).trim();
+        if (!query) return { text: 'Tell me what to search for, like "search Iron Man armor".' };
+        return { text: 'Ready to search Google for "' + query + '".', link: { url: 'https://www.google.com/search?q=' + encodeURIComponent(query), label: 'Search Google: ' + query } };
+      }
+      if (cmd.startsWith('open ')) {
+        const target = cleaned.slice(5).trim().toLowerCase();
+        if (!target) return { text: 'Tell me what to open, like "open youtube".' };
+        const url = SITE_MAP[target] || (target.includes('.') ? 'https://' + target : 'https://www.google.com/search?q=' + encodeURIComponent(target));
+        return { text: 'Prepared shortcut for ' + target + '.', link: { url: url, label: 'Open ' + target } };
+      }
+      if (cmd.startsWith('calc ') || cmd.startsWith('calculate ') || cmd.startsWith('what is ')) {
+        const expr = cleaned.replace(/^(calculate|calc|what is)\s+/i, '');
+        const answer = safeCalculate(expr);
+        if (answer === null) return { text: 'Try something like "calc 24 * 7" or "20% of 500".' };
+        return { text: expr.trim() + ' equals ' + answer + '.' };
+      }
+      if ((cmd.includes('time') || cmd.includes('samay') || cmd.includes('baje')) && cmd.length < 30) {
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return { text: 'Abhi time hua hai ' + now + ', ' + settings.userName + '.' };
+      }
+      if ((cmd.includes('date') || cmd.includes('day') || cmd.includes('tareekh') || cmd.includes('tarikh')) && cmd.length < 30) {
+        const today = new Date().toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        return { text: 'Today is ' + today + '.' };
+      }
+      if (cmd === 'stop timer' || cmd === 'cancel timer') {
+        return { text: stopTimer() ? 'Focus timer cancelled.' : 'There is no active timer running right now.' };
+      }
+      if (cmd.startsWith('timer')) {
+        const match = cmd.match(/(\d+)\s*(s|sec|secs|second|seconds|m|min|mins|minute|minutes)?/);
+        let seconds = 300;
+        if (match) {
+          const value = parseInt(match[1], 10);
+          const unit = match[2] || 'm';
+          seconds = unit.startsWith('s') ? value : value * 60;
+        }
+        if (seconds <= 0) return { text: 'Specify a duration greater than zero, like "timer 5".' };
+        startTimer(seconds);
+        return { text: 'Focus timer set for ' + formatTime(seconds) + '.' };
+      }
+      if (cmd.startsWith('note ')) {
+        const noteText = cleaned.slice(5).trim();
+        if (!noteText) return { text: 'Tell me what to save, like "note review project".' };
+        notes.push(noteText); saveNotes(); renderNotes();
+        return { text: 'Saved note: "' + noteText + '".' };
+      }
+      if (cmd === 'notes' || cmd === 'show notes') {
+        if (notes.length === 0) return { text: 'You have no saved notes yet.' };
+        return { text: 'You have ' + notes.length + ' note(s): ' + notes.join(' | ') };
+      }
+      if (cmd === 'clear notes') {
+        notes = []; saveNotes(); renderNotes();
+        return { text: 'All saved notes cleared.' };
+      }
+      if (cmd.includes('status') && cmd.length < 30) {
+        const aiStatus = settings.apiKey ? 'AI brain connected' : 'local mode only';
+        return { text: 'System check for ' + settings.userName + ': ' + aiStatus + ', ' + todos.filter((t) => !t.done).length + ' open task(s), ' + customSkills.length + ' skill(s), ' + notes.length + ' note(s).' };
+      }
+      if (cmd === 'help' || cmd === '?') {
+        return { text: 'Commands: briefing, weather, todo <task>, done <#>, note <text>, timer 5, calc <math>, 20% of 500, convert 10 km to miles, joke, fact, riddle, search <topic>, open <site>, teach <phrase> => <reply>.' };
+      }
+      return null;
+    }
+
+    async function handleCommand(text) {
+      const cleaned = text.trim();
+      if (!cleaned) return;
+      playSendSFX();
+      addMessage('user', cleaned);
+
+      if (/^(weather|mausam|मौसम)(\s|$)/i.test(cleaned)) {
+        const city = cleaned.replace(/^(weather|mausam|मौसम)\s*/i, '').trim() || settings.city;
+        const msgNode = addMessage('jarvis', 'Checking weather for ' + city + '...', null, true, true);
+        const weatherText = await fetchWeather(city);
+        msgNode.textContent = weatherText;
+        if (chatMessages.length > 0) { chatMessages[chatMessages.length - 1].text = weatherText; saveChatState(); }
+        playReplySFX();
+        speak(weatherText);
+        return;
+      }
+
+      const localResult = getLocalReply(cleaned);
+      if (localResult) {
+        addMessage('jarvis', localResult.text, localResult.link);
+        return;
+      }
+
+      if (!settings.apiKey) {
+        addMessage('jarvis', 'Mujhe abhi "' + cleaned + '" ka jawab nahi pata — aap "teach ' + cleaned + ' => jawab" likhkar sikha sakte hain, ya Settings me Gemini API key daal dein to main har sawal ka jawab de paungi!');
+        return;
+      }
+
+      const thinkingNode = addMessage('jarvis', 'Thinking...', null, true, true);
+      try {
+        const aiText = await askGeminiAI(cleaned);
+        thinkingNode.textContent = aiText;
+        if (chatMessages.length > 0) { chatMessages[chatMessages.length - 1].text = aiText; saveChatState(); }
+        playReplySFX();
+        speak(aiText);
+      } catch (err) {
+        const errMsg = 'I could not reach the AI service (' + err.message + '). Check your API key in Settings or use local commands.';
+        thinkingNode.textContent = errMsg;
+        if (chatMessages.length > 0) { chatMessages[chatMessages.length - 1].text = errMsg; saveChatState(); }
+      }
+    }
+
+    commandForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      handleCommand(commandInput.value);
+      commandInput.value = '';
+    });
+
+    quickButtons.forEach((btn) => {
+      btn.addEventListener('click', () => handleCommand(btn.getAttribute('data-cmd')));
+    });
+
+    voiceToggle.addEventListener('click', () => {
+      voiceEnabled = !voiceEnabled;
+      voiceToggle.textContent = voiceEnabled ? 'Voice: ON' : 'Voice: OFF';
+      if (!voiceEnabled && 'speechSynthesis' in window) { window.speechSynthesis.cancel(); arcReactor.classList.remove('speaking'); }
+    });
+
+    sfxToggle.addEventListener('click', () => {
+      sfxEnabled = !sfxEnabled;
+      sfxToggle.textContent = sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+      if (sfxEnabled) playSendSFX();
+    });
+
+    langToggle.addEventListener('click', () => {
+      settings.lang = settings.lang === 'hi' ? 'en' : 'hi';
+      saveSettings();
+      applySettingsUI();
+      addMessage('jarvis', settings.lang === 'hi' ? 'Bhasha Hindi/Hinglish me set ho gayi hai!' : 'Language switched to English.');
+    });
+
+    pitchRange.addEventListener('input', () => { pitchLabel.textContent = Number(pitchRange.value).toFixed(2); });
+
+    testVoiceBtn.addEventListener('click', () => {
+      settings.voiceURI = voiceSelect.value;
+      settings.voicePitch = Number(pitchRange.value);
+      playReplySFX();
+      speak('At your service, ' + settings.userName + '. ' + settings.assistantName + ' voice calibration complete.');
+    });
+
+    exportBtn.addEventListener('click', () => {
+      const content = [
+        settings.assistantName + ' Transcript — ' + new Date().toLocaleString(),
+        '========================================',
+        transcriptHistory.join('\n'),
+        '', 'Tasks:',
+        todos.length ? todos.map((t, i) => (i + 1) + '. [' + (t.done ? 'x' : ' ') + '] ' + t.text).join('\n') : '(none)',
+        '', 'Saved Notes:',
+        notes.length ? notes.map((n, i) => (i + 1) + '. ' + n).join('\n') : '(none)'
+      ].join('\n');
+      const blob = new Blob([content], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'pari-transcript.txt';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      addMessage('jarvis', 'Exported your chat transcript, tasks, and notes.');
+    });
+
+    function startNewChatSession(greetingText) {
+      archiveCurrentChat();
+      chatLog.innerHTML = '';
+      transcriptHistory = [];
+      chatMessages = [];
+      aiHistory = [];
+      saveChatState();
+      addMessage('jarvis', greetingText, null, true, true);
+    }
+
+    clearChatBtn.addEventListener('click', () => {
+      startNewChatSession('Console cleared, ' + settings.userName + '. Pichli chat History tab me save hai!');
+      switchTab('chat');
+    });
+
+    newChatBtn.addEventListener('click', () => {
+      startNewChatSession('New chat started, ' + settings.userName + '. Pichli chat History me save ho gayi hai!');
+      switchTab('chat');
+    });
+
+    clearHistoryBtn.addEventListener('click', () => { chatSessions = []; saveSessions(); renderHistory(); });
+
+    taskForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const val = taskInput.value.trim();
+      if (!val) return;
+      todos.push({ text: val, done: false });
+      saveTodos(); renderTodos();
+      taskInput.value = '';
+    });
+
+    clearDoneTasksBtn.addEventListener('click', () => { todos = todos.filter((t) => !t.done); saveTodos(); renderTodos(); });
+
+    skillForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const trigger = skillTriggerInput.value, reply = skillReplyInput.value;
+      if (addOrUpdateSkill(trigger, reply)) { skillTriggerInput.value = ''; skillReplyInput.value = ''; }
+    });
+
+    settingsForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      settings.userName = userNameInput.value.trim() || 'Boss';
+      settings.assistantName = assistantNameInput.value.trim() || 'P.A.R.I.';
+      settings.city = cityInput.value.trim() || 'Bhopal';
+      settings.apiKey = apiKeyInput.value.trim();
+      settings.voiceURI = voiceSelect.value;
+      settings.voicePitch = Number(pitchRange.value) || 0.9;
+      saveSettings(); applySettingsUI(); fetchWeather(settings.city);
+      switchTab('chat');
+      addMessage('jarvis', 'Settings saved, ' + settings.userName + '.');
+    });
+
+    clearNotesBtn.addEventListener('click', () => { notes = []; saveNotes(); renderNotes(); });
+
+    // Microphone Input
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = settings.lang === 'hi' ? 'hi-IN' : 'en-US';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.onstart = () => {
+        isListening = true;
+        micBtn.textContent = 'Listening...';
+        micBtn.classList.add('border-amber-400', 'text-amber-300', 'bg-amber-500/15');
+      };
+      recognition.onresult = (event) => { handleCommand(event.results[0][0].transcript); };
+      recognition.onerror = (event) => { addMessage('jarvis', 'Microphone error (' + event.error + '). Please type below.', null, true, true); };
+      recognition.onend = () => {
+        isListening = false;
+        micBtn.textContent = 'Mic';
+        micBtn.classList.remove('border-amber-400', 'text-amber-300', 'bg-amber-500/15');
+      };
+    }
+
+    micBtn.addEventListener('click', () => {
+      if (!recognition) { addMessage('jarvis', 'Voice input not supported in this browser.', null, true, true); return; }
+      if (isListening) recognition.stop();
+      else { try { recognition.start(); } catch (e) { addMessage('jarvis', 'Could not start mic right now.', null, true, true); } }
+    });
+
+    // Boot
+    applySettingsUI();
+    renderTodos();
+    renderNotes();
+    renderSkills();
+    renderHistory();
+    fetchWeather(settings.city);
+    if (chatMessages.length > 0) {
+      restoreChatUI();
+    } else {
+      addMessage('jarvis', settings.assistantName + ' Personal App ready, ' + settings.userName + '. Niche tabs se Chat, Tasks, Notes, Skills, History aur Settings use karein!', null, true, true);
+    }
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
